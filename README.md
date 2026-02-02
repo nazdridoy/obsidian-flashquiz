@@ -67,7 +67,7 @@ d) Earth
 
 **Rendered in Obsidian:**
 
-![MCQ Example](examples/mcq_preview.png)
+![MCQ Example](examples/mcq_preview.webp)
 
 ---
 

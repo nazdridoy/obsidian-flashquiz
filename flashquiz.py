@@ -228,29 +228,48 @@ def convert_file(content: str) -> str:
     blocks = []
     current_block = []
     
+    # Helper to check if a block is explicitly a question block
+    def is_question_block(blk):
+        if not blk:
+            return False
+        first_line = blk[0].strip()
+        return any(first_line.startswith(m + ' ') for m in MARKERS.keys())
+
     for line in lines:
         stripped = line.strip()
         is_new_question = any(stripped.startswith(m + ' ') for m in MARKERS.keys())
         
-        if is_new_question and current_block:
+        if is_new_question:
+            # If we were building a block, save it
+            if current_block:
+                blocks.append(current_block)
+            current_block = [line]
+        elif stripped == '' and is_question_block(current_block):
+            # If we encounter a blank line while inside a question block,
+            # we terminate the question block.
             blocks.append(current_block)
             current_block = [line]
-        elif stripped == '' and current_block:
-            current_block.append(line)
         else:
+            # Otherwise, just append to current block (text or continuation)
             current_block.append(line)
     
+    # Append the final block
     if current_block:
         blocks.append(current_block)
     
     output_parts = []
     for block in blocks:
-        while block and not block[-1].strip():
-            block.pop()
-        
+        # Try to parse as question
         result = parse_question_block(block)
+        
         if result:
             output_parts.append(result)
+        else:
+            # Pass through exactly as is, but skip if it's just whitespace
+            # to avoid excessive newlines when joining with \n\n
+            text_block = '\n'.join(block)
+            if text_block.strip():
+                output_parts.append(text_block)
     
     return '\n\n'.join(output_parts)
 
